@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>React HOC Demo - Click Tracker & Themes</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    
+    <!-- React CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // ==========================================
+        // Higher-Order Component for Click Tracking
+        // ==========================================
+        const withClickTracker = (WrappedComponent) => {
+            return function ClickTrackerHOC(props) {
+                const [clickCount, setClickCount] = useState(0);
+                
+                const handleClick = () => {
+                    setClickCount(prev => prev + 1);
+                    // Call original onClick if it exists
+                    if (props.onClick) {
+                        props.onClick();
+                    }
+                };
+                
+                return (
+                    <div className="relative inline-block">
+                        {/* Click counter badge */}
+                        <div className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold z-10 animate-pulse shadow-lg">
+                            {clickCount}
+                        </div>
+                        <WrappedComponent 
+                            {...props} 
+                            onClick={handleClick}
+                            clickCount={clickCount}
+                        />
+                    </div>
+                );
+            };
+        };
+
+        // ==========================================
+        // Higher-Order Component for Theming
+        // ==========================================
+        const withTheme = (WrappedComponent) => {
+            return function ThemeHOC({ theme = 'light', ...props }) {
+                const themeStyles = {
+                    light: {
+                        bg: 'bg-white',
+                        text: 'text-gray-900',
+                        border: 'border-gray-200',
+                        button: 'bg-blue-500 hover:bg-blue-600',
+                        card: 'bg-gray-50',
+                        shadow: 'shadow-lg shadow-blue-100'
+                    },
+                    dark: {
+                        bg: 'bg-gray-900',
+                        text: 'text-white',
+                        border: 'border-gray-700',
+                        button: 'bg-purple-600 hover:bg-purple-700',
+                        card: 'bg-gray-800',
+                        shadow: 'shadow-lg shadow-purple-900/20'
+                    }
+                };
+                
+                return (
+                    <div className={`p-4 rounded-xl border-2 transition-all duration-300 ${themeStyles[theme].bg} ${themeStyles[theme].text} ${themeStyles[theme].border} ${themeStyles[theme].shadow}`}>
+                        <WrappedComponent 
+                            {...props} 
+                            themeStyles={themeStyles[theme]}
+                        />
+                    </div>
+                );
+            };
+        };
+
+        // ==========================================
+        // Basic Components
+        // ==========================================
+        const Button = ({ children, onClick, clickCount, themeStyles, className = "" }) => {
+            return (
+                <button
+                    onClick={onClick}
+                    className={`px-6 py-3 rounded-lg font-semibold text-white transition-all duration-200 transform hover:scale-105 active:scale-95 shadow-lg ${themeStyles?.button || 'bg-blue-500 hover:bg-blue-600'} ${className}`}
+                >
+                    {children}
+                    {clickCount !== undefined && (
+                        <span className="ml-2 text-sm opacity-80 bg-white bg-opacity-20 px-2 py-1 rounded-full">
+                            {clickCount}
+                        </span>
+                    )}
+                </button>
+            );
+        };
+
+        const Card = ({ title, description, onClick, clickCount, themeStyles, className = "" }) => {
+            return (
+                <div 
+                    onClick={onClick}
+                    className={`p-6 rounded-xl cursor-pointer transition-all duration-300 transform hover:scale-105 hover:shadow-xl border-2 ${themeStyles ? `${themeStyles.card} hover:${themeStyles.card}` : 'bg-white hover:bg-gray-50'} ${themeStyles?.border || 'border-gray-200'} ${className}`}
+                >
+                    <div className="flex justify-between items-start mb-3">
+                        <h3 className="text-xl font-bold">{title}</h3>
+                        {clickCount !== undefined && (
+                            <div className="bg-green-500 text-white text-xs px-3 py-1 rounded-full font-semibold">
+                                {clickCount} clicks
+                            </div>
+                        )}
+                    </div>
+                    <p className="opacity-80 leading-relaxed">{description}</p>
+                </div>
+            );
+        };
+
+        const Badge = ({ children, onClick, clickCount, themeStyles }) => {
+            return (
+                <span 
+                    onClick={onClick}
+                    className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-medium cursor-pointer transition-all duration-200 hover:shadow-lg transform hover:scale-110 ${themeStyles?.button || 'bg-indigo-500 hover:bg-indigo-600'} text-white`}
+                >
+                    {children}
+                    {clickCount !== undefined && (
+                        <span className="ml-2 bg-white bg-opacity-30 rounded-full px-2 py-1 text-xs font-bold">
+                            {clickCount}
+                        </span>
+                    )}
+                </span>
+            );
+        };
+
+        // ==========================================
+        // Enhanced Components using HOCs
+        // ==========================================
+        
+        // Single HOC applications
+        const ClickTrackedButton = withClickTracker(Button);
+        const ClickTrackedCard = withClickTracker(Card);
+        const ClickTrackedBadge = withClickTracker(Badge);
+
+        const ThemedButton = withTheme(Button);
+        const ThemedCard = withTheme(Card);
+        const ThemedBadge = withTheme(Badge);
+
+        // Combined HOCs (Multiple HOC composition)
+        const ThemedClickTrackedButton = withTheme(withClickTracker(Button));
+        const ThemedClickTrackedCard = withTheme(withClickTracker(Card));
+        const ThemedClickTrackedBadge = withTheme(withClickTracker(Badge));
+
+        // ==========================================
+        // Main Application Component
+        // ==========================================
+        function App() {
+            const [globalTheme, setGlobalTheme] = useState('light');
+            const [showExplanation, setShowExplanation] = useState(false);
+            
+            const toggleTheme = () => {
+                setGlobalTheme(prev => prev === 'light' ? 'dark' : 'light');
+            };
+            
+            const backgroundClass = globalTheme === 'dark' 
+                ? 'bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900' 
+                : 'bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50';
+            
+            const textClass = globalTheme === 'dark' ? 'text-white' : 'text-gray-900';
+            
+            return (
+                <div className={`min-h-screen transition-all duration-500 ${backgroundClass} ${textClass}`}>
+                    <div className="container mx-auto px-4 py-8">
+                        
+                        {/* Header Section */}
+                        <header className="text-center mb-12">
+                            <h1 className="text-5xl font-bold mb-4 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                                🚀 React HOC Demo
+                            </h1>
+                            <p className="text-xl opacity-80 mb-6">
+                                Higher-Order Components with Click Tracking & Theming
+                            </p>
+                            <div className="flex justify-center gap-4 flex-wrap">
+                                <button
+                                    onClick={toggleTheme}
+                                    className={`px-6 py-3 rounded-lg font-medium transition-all duration-300 transform hover:scale-105 shadow-lg ${
+                                        globalTheme === 'dark' 
+                                            ? 'bg-yellow-500 hover:bg-yellow-400 text-black shadow-yellow-500/25' 
+                                            : 'bg-gray-800 hover:bg-gray-700 text-white shadow-gray-800/25'
+                                    }`}
+                                >
+                                    🌓 Switch to {globalTheme === 'light' ? 'Dark' : 'Light'} Mode
+                                </button>
+                                <button
+                                    onClick={() => setShowExplanation(!showExplanation)}
+                                    className="px-6 py-3 rounded-lg font-medium bg-green-500 hover:bg-green-600 text-white transition-all duration-300 transform hover:scale-105 shadow-lg shadow-green-500/25"
+                                >
+                                    {showExplanation ? '👁️ Hide Info' : '📚 Show Info'}
+                                </button>
+                            </div>
+                        </header>
+
+                        {/* Explanation Section */}
+                        {showExplanation && (
+                            <div className="mb-12 p-6 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20">
+                                <h3 className="text-2xl font-bold mb-4 text-center">🤔 What are Higher-Order Components?</h3>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                                    <div>
+                                        <h4 className="font-bold mb-2 text-blue-400">✨ Definition:</h4>
+                                        <p className="mb-3">HOCs are functions that take a component and return a new enhanced component with additional functionality.</p>
+                                        
+                                        <h4 className="font-bold mb-2 text-green-400">🎯 Benefits:</h4>
+                                        <ul className="space-y-1">
+                                            <li>• <strong>Reusability:</strong> Share logic across components</li>
+                                            <li>• <strong>Separation:</strong> Keep concerns separate</li>
+                                            <li>• <strong>Composition:</strong> Combine multiple HOCs</li>
+                                        </ul>
+                                    </div>
+                                    <div className="bg-gray-900 p-4 rounded-lg text-green-400 font-mono text-xs">
+                                        <div className="text-white font-bold mb-2">HOC Pattern:</div>
+                                        <div>const EnhancedComponent = HOC(BaseComponent);</div>
+                                        <br/>
+                                        <div className="text-white font-bold mb-2">Multiple HOCs:</div>
+                                        <div>const SuperComponent = HOC2(HOC1(BaseComponent));</div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            
+                            {/* Click Tracker Section */}
+                            <div className="space-y-6">
+                                <div className="text-center p-6 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20">
+                                    <h2 className="text-2xl font-bold mb-4 text-blue-400">🖱️ Click Tracker HOC</h2>
+                                    <p className="text-sm opacity-80 mb-6">Components enhanced with click counting functionality</p>
+                                    
+                                    <div className="space-y-4">
+                                        <div>
+                                            <h4 className="font-medium mb-3">Click Tracked Button:</h4>
+                                            <ClickTrackedButton onClick={() => console.log('Button clicked!')}>
+                                                Track My Clicks!
+                                            </ClickTrackedButton>
+                                        </div>
+                                        
+                                        <div>
+                                            <h4 className="font-medium mb-3">Click Tracked Badge:</h4>
+                                            <ClickTrackedBadge>
+                                                Interactive Badge
+                                            </ClickTrackedBadge>
+                                        </div>
+                                        
+                                        <div>
+                                            <h4 className="font-medium mb-3">Click Tracked Card:</h4>
+                                            <ClickTrackedCard 
+                                                title="Smart Card"
+                                                description="This card remembers every single click you make!"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Theme Section */}
+                            <div className="space-y-6">
+                                <div className="text-center p-6 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20">
+                                    <h2 className="text-2xl font-bold mb-4 text-purple-400">🎨 Theme HOC</h2>
+                                    <p className="text-sm opacity-80 mb-6">Components wrapped with beautiful theme styling</p>
+                                    
+                                    <div className="space-y-4">
+                                        <div>
+                                            <h4 className="font-medium mb-3">Light Theme Button:</h4>
+                                            <ThemedButton theme="light">
+                                                Light Theme
+                                            </ThemedButton>
+                                        </div>
+                                        
+                                        <div>
+                                            <h4 className="font-medium mb-3">Dark Theme Button:</h4>
+                                            <ThemedButton theme="dark">
+                                                Dark Theme
+                                            </ThemedButton>
+                                        </div>
+                                        
+                                        <div>
+                                            <h4 className="font-medium mb-3">Themed Cards:</h4>
+                                            <div className="space-y-3">
+                                                <ThemedCard 
+                                                    theme="light"
+                                                    title="Light Card"
+                                                    description="Beautiful light theme styling with shadows and borders."
+                                                />
+                                                <ThemedCard 
+                                                    theme="dark"
+                                                    title="Dark Card"
+                                                    description="Elegant dark theme with purple accents and glow effects."
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Combined HOCs Section */}
+                            <div className="space-y-6">
+                                <div className="text-center p-6 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20">
+                                    <h2 className="text-2xl font-bold mb-4 text-green-400">🚀 Combined HOCs</h2>
+                                    <p className="text-sm opacity-80 mb-6">Components with BOTH click tracking AND theming!</p>
+                                    
+                                    <div className="space-y-4">
+                                        <div>
+                                            <h4 className="font-medium mb-3">Light + Click Tracking:</h4>
+                                            <ThemedClickTrackedButton theme="light">
+                                                Light & Tracked
+                                            </ThemedClickTrackedButton>
+                                        </div>
+                                        
+                                        <div>
+                                            <h4 className="font-medium mb-3">Dark + Click Tracking:</h4>
+                                            <ThemedClickTrackedButton theme="dark">
+                                                Dark & Tracked
+                                            </ThemedClickTrackedButton>
+                                        </div>
+                                        
+                                        <div>
+                                            <h4 className="font-medium mb-3">Dynamic Global Theme:</h4>
+                                            <ThemedClickTrackedBadge theme={globalTheme}>
+                                                Global Theme Badge
+                                            </ThemedClickTrackedBadge>
+                                        </div>
+                                        
+                                        <div>
+                                            <h4 className="font-medium mb-3">Ultimate Card:</h4>
+                                            <ThemedClickTrackedCard 
+                                                theme={globalTheme}
+                                                title="Ultimate Card"
+                                                description="This card has everything: theming, click tracking, and beautiful animations!"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Footer */}
+                        <footer className="mt-12 text-center p-6 rounded-xl bg-white/5 backdrop-blur-sm border border-white/10">
+                            <p className="text-sm opacity-60 mb-2">
+                                🎉 Built with React + Tailwind CSS CDN • No build process needed! 
+                            </p>
+                            <p className="text-xs opacity-40">
+                                Try clicking everything and toggle the theme to see HOCs in action! 🖱️✨
+                            </p>
+                        </footer>
+                    </div>
+                </div>
+            );
+        }
+
+        // Render the app
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
+
+
